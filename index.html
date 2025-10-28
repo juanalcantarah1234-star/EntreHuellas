@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Entre huellas 🐶</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <header>
+  <div class="logo-container">
+    <img src="logo.png" alt="Entre Huellas Logo" id="logo" />
+    <div>Galería de Razas de Perros 🐶</div>
+  </div>
+
+  <input type="text" placeholder="Buscar raza..." id="search-input" />
+  <button id="btn-dark-mode">Modo Oscuro</button>
+</header>
+
+
+<main>
+  <section id="dog-container"></section>
+  <button id="btn-load-more">Cargar más razas</button>
+</main>
+
+<button id="btn-top" title="Subir">⬆</button>
+
+<div id="dog-modal" class="modal">
+  <div class="modal-content">
+    <span id="close-modal" class="close">&times;</span>
+    <h2 id="dog-name"></h2>
+    <img id="dog-img" src="" alt="" />
+    <div id="dog-info"></div>
+  </div>
+</div>
+
+<script>
+  let dogs = [];
+  let visibleDogs = 12;
+
+  function traducirTemperamento(temp) {
+    if (!temp) return 'No disponible';
+    const traducciones = {
+      'Wild': 'Salvaje',
+      'Hardworking': 'Trabajador',
+      'Dutiful': 'Dócil',
+      'Friendly': 'Amigable',
+      'Loyal': 'Leal',
+      'Intelligent': 'Inteligente',
+      'Alert': 'Alerta',
+      'Curious': 'Curioso',
+    };
+    return temp.split(', ').map(t => traducciones[t] || t).join(', ');
+  }
+
+  function traducirVida(vida) {
+    return vida ? vida.replace('years', 'años') : 'No disponible';
+  }
+
+  function traducirBredFor(texto) {
+    if (!texto) return 'No especificado';
+    if (texto === 'A wild pack animal') return 'Un animal de manada salvaje';
+    return texto;
+  }
+
+  function renderDogs(list) {
+    const contenedor = document.getElementById('dog-container');
+    contenedor.innerHTML = '';
+    list.forEach(dog => {
+      const div = document.createElement('div');
+      div.classList.add('card');
+
+      const img = document.createElement('img');
+      if (dog.image && dog.image.url) {
+        img.src = dog.image.url;
+      } else if (dog.reference_image_id) {
+        img.src = `https://cdn2.thedogapi.com/images/${dog.reference_image_id}.jpg`;
+      } else {
+        img.src = 'https://via.placeholder.com/300';
+      }
+      img.alt = dog.name;
+
+      const name = document.createElement('h3');
+      name.textContent = dog.name;
+
+      div.appendChild(img);
+      div.appendChild(name);
+      div.addEventListener('click', () => mostrarInfoPerro(dog));
+      contenedor.appendChild(div);
+    });
+  }
+
+  const modal = document.getElementById('dog-modal');
+  const closeModalBtn = document.getElementById('close-modal');
+
+  function mostrarInfoPerro(dog) {
+    document.getElementById('dog-name').textContent = dog.name;
+    document.getElementById('dog-img').src = dog.image?.url || `https://cdn2.thedogapi.com/images/${dog.reference_image_id}.jpg` || 'https://via.placeholder.com/300';
+    document.getElementById('dog-info').innerHTML = `
+      <p><strong>Personalidad:</strong> ${traducirTemperamento(dog.temperament)}</p>
+      <p><strong>Altura promedio:</strong> ${dog.height?.metric || 'No disponible'} cm</p>
+      <p><strong>Peso promedio:</strong> ${dog.weight?.metric || 'No disponible'} kg</p>
+      <p><strong>Esperanza de vida:</strong> ${traducirVida(dog.life_span)}</p>
+      <p><strong>Propósito original:</strong> ${traducirBredFor(dog.bred_for)}</p>
+    `;
+    modal.style.display = 'flex';
+  }
+
+  closeModalBtn.addEventListener('click', () => {
+    modal.style.display = 'none';
+  });
+
+  window.addEventListener('click', (e) => {
+    if (e.target === modal) modal.style.display = 'none';
+  });
+
+  async function obtenerRazas() {
+    const url = 'https://api.thedogapi.com/v1/breeds';
+    try {
+      const response = await fetch(url);
+      const data = await response.json();
+      dogs = data;
+      renderDogs(dogs.slice(0, visibleDogs));
+    } catch (error) {
+      console.error('Error al obtener razas:', error);
+    }
+  }
+
+  function loadMore() {
+    visibleDogs += 12;
+    renderDogs(dogs.slice(0, visibleDogs));
+  }
+
+  document.getElementById('search-input').addEventListener('input', () => {
+    const searchTerm = document.getElementById('search-input').value.toLowerCase();
+    const filtered = dogs.filter(d => d.name.toLowerCase().includes(searchTerm));
+    renderDogs(filtered.slice(0, visibleDogs));
+  });
+
+  document.getElementById('btn-load-more').addEventListener('click', loadMore);
+
+  const darkModeButton = document.getElementById('btn-dark-mode');
+  darkModeButton.addEventListener('click', () => {
+    const isDark = document.body.classList.toggle('dark-mode');
+    darkModeButton.textContent = isDark ? 'Modo Claro' : 'Modo Oscuro';
+  });
+
+  const btnTop = document.getElementById('btn-top');
+  window.addEventListener('scroll', () => {
+    btnTop.style.display = window.scrollY > 200 ? 'block' : 'none';
+  });
+  btnTop.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  obtenerRazas();
+</script>
+
+</body>
+</html>
